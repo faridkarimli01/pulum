@@ -40,6 +40,13 @@ export interface Ending {
   netWorth: number; // təsisçinin sərvəti
 }
 
+export interface Change {
+  cash: number;
+  users: number;
+  quality: number;
+  hype: number;
+}
+
 export interface GameState {
   seed: number;
   month: number;
@@ -52,6 +59,8 @@ export interface GameState {
   equity: number; // təsisçinin payı, 0..1
   roundsRaised: number;
   lastNet: number;
+  /** Son gedişdə nə dəyişdi — UI-da "Bu ay" kartı üçün. */
+  change: Change | null;
   history: { cash: number; users: number }[];
   log: string[];
   event: GameEvent | null;
@@ -80,8 +89,9 @@ export function money(v: number): string {
 }
 
 export function count(v: number): string {
-  if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
-  if (v >= 1e3) return `${(v / 1e3).toFixed(1)}K`;
+  // aşağı yuvarlaqlaşdır: 1 970 "2.0K" görünməsin ki, şərt ödənib kimi oxunmasın
+  if (v >= 1e6) return `${(Math.floor(v / 1e4) / 100).toFixed(2)}M`;
+  if (v >= 1e3) return `${(Math.floor(v / 100) / 10).toFixed(1)}K`;
   return `${Math.round(v)}`;
 }
 
@@ -119,6 +129,7 @@ export function newGame(seed = Date.now() % 2147483647): GameState {
     equity: 1,
     roundsRaised: 0,
     lastNet: 0,
+    change: null,
     history: [{ cash: 200_000, users: 300 }],
     log: ['Ay 1: Bakıda kiçik bir ofis, $200K "dostlar və ailə" pulu və böyük bir ideya. Uğurlar!'],
     event: null,
@@ -128,8 +139,11 @@ export function newGame(seed = Date.now() % 2147483647): GameState {
 
 // ---------- hərəkətlər ----------
 
+export type ActionGroup = 'team' | 'product' | 'money' | 'other';
+
 export interface ActionInfo {
   id: ActionId;
+  group: ActionGroup;
   emoji: string;
   title: string;
   desc: string;
@@ -149,16 +163,16 @@ export function actions(s: GameState): ActionInfo[] {
   })();
   const v = valuation(s);
   return [
-    { id: 'hire', emoji: '👩‍💻', title: `${hireCount(s)} mühəndis işə götür`, desc: 'Model öyrətmə və məhsul sürətini artırır', cost: `${money(hireCount(s) * 4_000)} + $5K/ay hər biri`, locked: s.cash < hireCount(s) * 4_000 ? 'Pul çatmır' : null },
-    { id: 'gpu', emoji: '🖥️', title: `${gpuCount(s)} GPU al`, desc: 'Daha güclü model öyrətmək üçün', cost: `${money(gpuCount(s) * 1_500)} + $200/ay hər biri`, locked: s.cash < gpuCount(s) * 1_500 ? 'Pul çatmır' : null },
-    { id: 'train', emoji: '🧠', title: 'Modeli öyrət', desc: 'Keyfiyyət ↑ → istifadəçi başına gəlir ↑', cost: money(trainCost(s)), locked: s.gpus < 8 ? '8+ GPU lazımdır' : s.engineers < 1 ? 'Ən azı 1 mühəndis lazımdır' : s.cash < trainCost(s) ? 'Pul çatmır' : null },
-    { id: 'ship', emoji: '🚀', title: 'Yeni funksiya buraxın', desc: 'Komanda böyükdürsə istifadəçi artımı güclüdür', cost: 'Pulsuz, bir ay vaxt', locked: s.engineers < 2 ? '2+ mühəndis lazımdır' : null },
-    { id: 'marketing', emoji: '📣', title: 'Marketinq kampaniyası', desc: 'Hype ↑, yeni istifadəçilər', cost: money(marketingSpend(s)), locked: s.cash < marketingSpend(s) ? 'Pul çatmır' : null },
+    { id: 'hire', group: 'team', emoji: '👩‍💻', title: 'Mühəndis tut', desc: `+${hireCount(s)} nəfər, hərəyə $5K/ay maaş`, cost: money(hireCount(s) * 4_000), locked: s.cash < hireCount(s) * 4_000 ? 'Pul çatmır' : null },
+    { id: 'gpu', group: 'team', emoji: '🖥️', title: 'GPU al', desc: `+${gpuCount(s)} GPU, hərəyə $200/ay elektrik`, cost: money(gpuCount(s) * 1_500), locked: s.cash < gpuCount(s) * 1_500 ? 'Pul çatmır' : null },
+    { id: 'train', group: 'product', emoji: '🧠', title: 'Modeli öyrət', desc: 'Keyfiyyət artır, istifadəçi daha çox ödəyir', cost: money(trainCost(s)), locked: s.gpus < 8 ? 'Əvvəl ən azı 8 GPU al' : s.engineers < 1 ? 'Əvvəl mühəndis tut' : s.cash < trainCost(s) ? 'Pul çatmır' : null },
+    { id: 'ship', group: 'product', emoji: '🚀', title: 'Funksiya burax', desc: 'Komanda nə qədər böyükdürsə, artım o qədər güclü', cost: 'Pulsuz', locked: s.engineers < 2 ? 'Ən azı 2 mühəndis lazımdır' : null },
+    { id: 'marketing', group: 'product', emoji: '📣', title: 'Reklam et', desc: 'Hype və yeni istifadəçilər', cost: money(marketingSpend(s)), locked: s.cash < marketingSpend(s) ? 'Pul çatmır' : null },
     r
-      ? { id: 'raise', emoji: '💼', title: `${r.name} raundu cəlb et`, desc: `${money(r.amount)} al, ${Math.round(r.dilution * 100)}% pay ver`, cost: `Pay: ${Math.round(s.equity * 100)}% → ${Math.round(s.equity * (1 - r.dilution) * 100)}%`, locked: raiseReason }
-      : { id: 'raise', emoji: '💼', title: 'Investisiya', desc: 'Bütün raundlar bağlanıb', cost: '—', locked: 'Növbəti addım: IPO' },
-    { id: 'wait', emoji: '☕', title: 'Ayı sakit keçir', desc: 'Heç nə xərcləmə, komanda işləsin', cost: 'Pulsuz', locked: null },
-    { id: 'ipo', emoji: '🔔', title: 'IPO — birjaya çıx', desc: 'Oyunun qələbəsi', cost: `Lazımdır: ${money(IPO_VALUATION)} dəyər`, locked: v < IPO_VALUATION ? `İndiki dəyər: ${money(v)}` : null },
+      ? { id: 'raise', group: 'money', emoji: '💼', title: `${r.name} cəlb et`, desc: `+${money(r.amount)}, payın ${Math.round(s.equity * 100)}%-dən ${Math.round(s.equity * (1 - r.dilution) * 100)}%-ə düşür`, cost: `${Math.round(r.dilution * 100)}% pay`, locked: raiseReason }
+      : { id: 'raise', group: 'money', emoji: '💼', title: 'İnvestisiya', desc: 'Bütün raundlar bağlanıb', cost: '', locked: 'Növbəti addım IPO-dur' },
+    { id: 'ipo', group: 'money', emoji: '🔔', title: 'Birjaya çıx', desc: 'Şirkət $1B dəyərə çatanda', cost: 'Qələbə', locked: v < IPO_VALUATION ? `Dəyər hələ ${money(v)}` : null },
+    { id: 'wait', group: 'other', emoji: '☕', title: 'Ayı xərcsiz keçir', desc: 'Heç nə almadan bir ay gözlə', cost: 'Pulsuz', locked: null },
   ];
 }
 
@@ -172,6 +186,7 @@ export function act(prev: GameState, id: ActionId): GameState {
   const info = actions(s).find((a) => a.id === id);
   if (!info || info.locked) return prev;
 
+  const before = { cash: s.cash, users: s.users, quality: s.quality, hype: s.hype };
   switch (id) {
     case 'wait':
       push(s, 'Sakit ay. Komanda bug düzəltdi, sən LinkedIn-də post yazdın.');
@@ -236,7 +251,14 @@ export function act(prev: GameState, id: ActionId): GameState {
       return s;
     }
   }
-  return endMonth(s);
+  const after = endMonth(s);
+  after.change = {
+    cash: after.cash - before.cash,
+    users: after.users - before.users,
+    quality: after.quality - before.quality,
+    hype: after.hype - before.hype,
+  };
+  return after;
 }
 
 // ---------- ayın sonu ----------
@@ -310,6 +332,7 @@ export function resolveEvent(prev: GameState, key: string): GameState {
   const s: GameState = JSON.parse(JSON.stringify(prev)) as GameState;
   const e = s.event;
   if (!e) return prev;
+  const before = { cash: s.cash, users: s.users, quality: s.quality, hype: s.hype };
   s.event = null;
   const coin = rand(s) < 0.5;
   switch (`${e.id}:${key}`) {
@@ -330,6 +353,13 @@ export function resolveEvent(prev: GameState, key: string): GameState {
     case 'offer:sell': { const price = valuation(s) * 1.4; s.ending = { id: 'acquired', title: 'Exit! 🤝', text: `MegaCorp şirkəti ${money(price)}-a aldı. Sən indi "Head of AI Vision" vəzifəsindəsən və 4 illik vesting-i gözləyirsən.`, netWorth: price * s.equity }; return s; }
     case 'offer:refuse': s.hype = clamp(s.hype + 10, 0, 100); push(s, 'Təklif rədd edildi. Komanda ruhlandı.'); break;
   }
+  const c = s.change ?? { cash: 0, users: 0, quality: 0, hype: 0 };
+  s.change = {
+    cash: c.cash + s.cash - before.cash,
+    users: c.users + s.users - before.users,
+    quality: c.quality + s.quality - before.quality,
+    hype: c.hype + s.hype - before.hype,
+  };
   if (s.cash < 0) {
     s.ending = { id: 'bankrupt', title: 'Pul bitdi 💸', text: 'Hadisədən sonra kassa boşaldı. Startap bağlandı.', netWorth: 0 };
   }
