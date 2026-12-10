@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tap, Tile } from '@/components/Tile';
 import { Txt } from '@/components/Txt';
 import {
@@ -24,6 +24,14 @@ import { useGame } from '@/lib/game/GameProvider';
 import { colors, font, radius, type } from '@/lib/theme';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
+/**
+ * Aşağı boşluq: Android-in naviqasiya zolağı (3 düymə və ya jest xətti) üçün sistemin verdiyi boşluq.
+ * Bəzi cihazlar 0 qaytarır — onda da düymələr kənara yapışmasın deyə minimum 16 saxlayırıq.
+ */
+function bottomSpace(inset: number) {
+  return Math.max(inset, 16);
+}
+
 const GROUPS: { id: ActionGroup; title: string }[] = [
   { id: 'team', title: 'Komanda və güc' },
   { id: 'product', title: 'Məhsul' },
@@ -32,6 +40,7 @@ const GROUPS: { id: ActionGroup; title: string }[] = [
 
 export default function PlayScreen() {
   const { game, doAction, answer, start } = useGame();
+  const insets = useSafeAreaInsets();
   useFeedbackHaptics(game);
   if (!game) return <Redirect href="/" />;
 
@@ -40,10 +49,10 @@ export default function PlayScreen() {
   const busy = !!game.event || !!game.ending;
 
   return (
-    <SafeAreaView style={s.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.root} edges={['top']}>
       <Header game={game} />
 
-      <ScrollView contentContainerStyle={s.body}>
+      <ScrollView contentContainerStyle={[s.body, { paddingBottom: bottomSpace(insets.bottom) + 32 }]}>
         <RunwayPanel game={game} />
         <Ledger game={game} />
         <Meters game={game} />
@@ -327,6 +336,7 @@ function ActionTile({ a, disabled, onPress }: { a: ActionInfo; disabled: boolean
 
 function Sheet({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
+  const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(reduced ? 0 : 400)).current;
   useEffect(() => {
     if (reduced) return y.setValue(0);
@@ -334,7 +344,7 @@ function Sheet({ children }: { children: ReactNode }) {
   }, [reduced, y]);
   return (
     <View style={s.scrim} accessibilityViewIsModal>
-      <Animated.View style={[s.sheet, { transform: [{ translateY: y }] }]}>{children}</Animated.View>
+      <Animated.View style={[s.sheet, { paddingBottom: bottomSpace(insets.bottom) + 24, transform: [{ translateY: y }] }]}>{children}</Animated.View>
     </View>
   );
 }
@@ -344,8 +354,9 @@ function Sheet({ children }: { children: ReactNode }) {
 function EndScreen({ game, onRestart }: { game: GameState; onRestart: () => void }) {
   const e = game.ending!;
   const win = e.id === 'ipo' || e.id === 'acquired' || e.id === 'agi';
+  const insets = useSafeAreaInsets();
   return (
-    <View style={s.end} accessibilityViewIsModal>
+    <View style={[s.end, { paddingTop: insets.top + 40, paddingBottom: bottomSpace(insets.bottom) + 24 }]} accessibilityViewIsModal>
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <Txt variant="small">Oyun bitdi, ay {game.month}</Txt>
         <Txt style={[s.endTitle, { color: win ? colors.gold : colors.coral }]} accessibilityRole="header">
@@ -390,7 +401,7 @@ function useFeedbackHaptics(game: GameState | null) {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.ground },
-  body: { padding: 16, paddingBottom: 48, gap: 12, maxWidth: 640, width: '100%', alignSelf: 'center' },
+  body: { padding: 16, gap: 12, maxWidth: 640, width: '100%', alignSelf: 'center' },
 
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10 },
   back: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
@@ -440,11 +451,11 @@ const s = StyleSheet.create({
   logLine: { marginBottom: 6, paddingHorizontal: 4 },
 
   scrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#100A30B3', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 40, maxWidth: 640, width: '100%', alignSelf: 'center' },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, maxWidth: 640, width: '100%', alignSelf: 'center' },
   sheetText: { color: colors.lilac, marginTop: 10, marginBottom: 20 },
   choice: { fontFamily: font.semibold, fontSize: type.md, textAlign: 'center' },
 
-  end: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.ground, padding: 24, paddingTop: 60, paddingBottom: 32 },
+  end: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.ground, paddingHorizontal: 24 },
   endTitle: { fontFamily: font.heavy, fontSize: 44, lineHeight: 46, letterSpacing: -1.5, marginTop: 8 },
   endBtnGold: { fontFamily: font.heavy, fontSize: type.lg, color: colors.goldInk, textAlign: 'center' },
   endBtn: { fontFamily: font.semibold, fontSize: type.md, textAlign: 'center' },

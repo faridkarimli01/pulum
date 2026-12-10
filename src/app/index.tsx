@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tile } from '@/components/Tile';
 import { Txt } from '@/components/Txt';
 import { money, stage } from '@/lib/game/engine';
@@ -9,6 +9,7 @@ import { colors, font, type } from '@/lib/theme';
 
 export default function TitleScreen() {
   const { ready, game, best, start } = useGame();
+  const insets = useSafeAreaInsets();
   const canContinue = !!game && !game.ending;
 
   if (!ready) {
@@ -20,7 +21,7 @@ export default function TitleScreen() {
   }
 
   return (
-    <SafeAreaView style={s.root}>
+    <SafeAreaView style={s.root} edges={['top', 'left', 'right']}>
       <View style={s.top}>
         <Image source={require('../../assets/icon.png')} style={s.logo} accessibilityIgnoresInvertColors />
         <Txt style={s.wordmark} accessibilityRole="header">
@@ -32,7 +33,7 @@ export default function TitleScreen() {
         </Txt>
       </View>
 
-      <View style={s.bottom}>
+      <View style={[s.bottom, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}>
         {best > 0 && <Txt variant="small">Rekordun: təsisçi kimi {money(best)} qazandın</Txt>}
         <Tile
           tone="gold"
@@ -63,7 +64,7 @@ const s = StyleSheet.create({
   logo: { width: 76, height: 76, borderRadius: 20, marginBottom: 28 },
   wordmark: { fontFamily: font.heavy, fontSize: 68, lineHeight: 64, letterSpacing: -3, color: colors.gold },
   pitch: { color: colors.lilac, marginTop: 20, maxWidth: 360 },
-  bottom: { gap: 12, paddingBottom: 16, maxWidth: 520 },
+  bottom: { gap: 12, maxWidth: 520 },
   goldLabel: { fontFamily: font.heavy, fontSize: type.lg, color: colors.goldInk, textAlign: 'center' },
   tileLabel: { fontFamily: font.semibold, fontSize: type.md },
 });
