@@ -1,41 +1,36 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { money, stage } from '@/lib/game/engine';
 import { useGame } from '@/lib/game/GameProvider';
-import { ENDING_IDS, SCENES } from '@/lib/game/story';
-import { colors, radius, serif } from '@/lib/theme';
+import { colors, radius } from '@/lib/theme';
 
 export default function TitleScreen() {
-  const { ready, game, endings, start } = useGame();
-  const canContinue = !!game && !SCENES[game.sceneId].ending;
+  const { ready, game, best, start } = useGame();
+  const canContinue = !!game && !game.ending;
 
   if (!ready) {
     return (
       <View style={[s.root, { justifyContent: 'center' }]}>
-        <ActivityIndicator color={colors.flame} size="large" />
+        <ActivityIndicator color={colors.neon} size="large" />
       </View>
     );
   }
 
   return (
     <SafeAreaView style={s.root}>
-      <View style={s.skyline}>
-        <Text style={s.flames}>🔥🔥🔥</Text>
-        <Text style={s.skylineSub}>Alov Qüllələri · Qız Qalası · Xəzər</Text>
-      </View>
-
       <View style={s.center}>
-        <Text style={s.kicker}>Bakı hekayəsi</Text>
-        <Text style={s.title}>Qız Qalasının Açarı</Text>
-        <Text style={s.tagline}>
-          Nənənin məktubu, üç gizli işarə və gün batana qədər bir şəhər. Seçimlərin hekayəni dəyişir.
-        </Text>
+        <Image source={require('../../assets/icon.png')} style={s.logo} />
+        <Text style={s.title}>Token Tycoon</Text>
+        <Text style={s.tagline}>Bakıda kiçik ofisdən milyard dollarlıq AI şirkətinə. GPU al, model öyrət, investor tap — pulun bitməsin.</Text>
       </View>
 
       <View style={s.actions}>
         {canContinue && (
           <Pressable style={({ pressed }) => [s.btn, s.primary, pressed && s.pressed]} onPress={() => router.push('/play')}>
-            <Text style={s.primaryText}>Davam et · {SCENES[game!.sceneId].place}</Text>
+            <Text style={s.primaryText}>
+              Davam et · Ay {game!.month} · {stage(game!)}
+            </Text>
           </Pressable>
         )}
         <Pressable
@@ -45,11 +40,9 @@ export default function TitleScreen() {
             router.push('/play');
           }}
         >
-          <Text style={canContinue ? s.secondaryText : s.primaryText}>Yeni oyun</Text>
+          <Text style={canContinue ? s.secondaryText : s.primaryText}>Yeni startap qur</Text>
         </Pressable>
-        <Text style={s.endings}>
-          Açılmış sonluqlar: {endings.length} / {ENDING_IDS.length}
-        </Text>
+        <Text style={s.best}>{best > 0 ? `🏆 Ən yaxşı nəticə: ${money(best)}` : 'Hədəf: $1B dəyər və IPO'}</Text>
       </View>
     </SafeAreaView>
   );
@@ -57,19 +50,16 @@ export default function TitleScreen() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, padding: 24 },
-  skyline: { alignItems: 'center', marginTop: 32 },
-  flames: { fontSize: 44, letterSpacing: 6 },
-  skylineSub: { color: colors.muted, marginTop: 8, fontSize: 13, letterSpacing: 1 },
-  center: { flex: 1, justifyContent: 'center' },
-  kicker: { color: colors.flame, textTransform: 'uppercase', letterSpacing: 3, fontWeight: '700', fontSize: 13 },
-  title: { ...serif, color: colors.text, fontSize: 38, fontWeight: '700', marginTop: 8, lineHeight: 44 },
-  tagline: { color: colors.muted, fontSize: 16, lineHeight: 24, marginTop: 16 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  logo: { width: 132, height: 132, borderRadius: 30, marginBottom: 24 },
+  title: { color: colors.text, fontSize: 40, fontWeight: '800', letterSpacing: -1 },
+  tagline: { color: colors.muted, fontSize: 16, lineHeight: 24, marginTop: 12, textAlign: 'center', maxWidth: 340 },
   actions: { gap: 12, marginBottom: 12 },
   btn: { paddingVertical: 16, borderRadius: radius.md, alignItems: 'center' },
-  primary: { backgroundColor: colors.flame },
+  primary: { backgroundColor: colors.neon },
   primaryText: { color: colors.bgDeep, fontWeight: '800', fontSize: 16 },
   secondary: { borderWidth: 1, borderColor: colors.cardBorder },
   secondaryText: { color: colors.text, fontWeight: '700', fontSize: 16 },
   pressed: { opacity: 0.8 },
-  endings: { color: colors.muted, textAlign: 'center', marginTop: 8, fontSize: 13 },
+  best: { color: colors.muted, textAlign: 'center', marginTop: 8, fontSize: 13 },
 });

@@ -9,18 +9,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <GameProvider>
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: colors.bgDeep },
-            headerTintColor: colors.gold,
-            headerTitleStyle: { color: colors.text, fontWeight: '700' },
-            contentStyle: { backgroundColor: colors.bg },
-            headerBackTitle: 'Geri',
-          }}
-        >
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="play" options={{ headerShown: false }} />
-          <Stack.Screen name="journal" options={{ presentation: 'modal', title: 'Gündəlik' }} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="play" />
         </Stack>
       </GameProvider>
     </SafeAreaProvider>

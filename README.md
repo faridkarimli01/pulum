@@ -1,13 +1,12 @@
-# Qız Qalasının Açarı — Bakı hekayə oyunu
+# Token Tycoon 🪙
 
-Bakıda keçən interaktiv hekayə oyunu (Expo + React Native, Expo Router).
+AI startap tycoon oyunu (Expo + React Native, Expo Router). Bakıda kiçik ofisdən milyard dollarlıq AI şirkətinə.
 
-Səadət nənənin məktubu səni gün batana qədər üç gizli işarəni — **buta**, **odlu ulduz** və **Xəzər dalğası** — tapmağa göndərir.
-Yol İçərişəhər, Şirvanşahlar sarayı, Bulvar, Dağüstü park, Yanardağ və Atəşgahdan keçir.
+Hər gediş = 1 ay. Mühəndis işə götür, GPU al, modeli öyrət, funksiya burax, marketinq et, investisiya cəlb et
+(Seed → Series A → B → C) və şirkətin dəyəri **$1B**-a çatanda **IPO** et. Yolda təsadüfi hadisələr:
+viral demo, rəqib açıq model, Big Tech-in mühəndis ovu, satınalma təklifi və s.
 
-- **Pul (₼)**, **enerji** və **etibar** seçimlərə təsir edir
-- 5 fərqli sonluq (biri "əsl son")
-- Oyun avtomatik yadda saxlanılır (AsyncStorage)
+**Sonluqlar:** IPO · satınalma (exit) · AGI · iflas · zombi startap (60 ay)
 
 ## İşə salmaq
 
@@ -18,6 +17,7 @@ npx expo start
 
 ## Struktur
 
-- `src/lib/game/story.ts` — bütün səhnələr, seçimlər və əşyalar (hekayəni burada redaktə et)
-- `src/lib/game/engine.ts` — oyun qaydaları, yadda saxlama
-- `src/app/` — `index` (başlıq ekranı), `play` (səhnə), `journal` (gündəlik)
+- `src/lib/game/engine.ts` — bütün oyun məntiqi və balans (saf funksiyalar)
+- `src/lib/game/GameProvider.tsx` — vəziyyət + avtomatik yadda saxlama (AsyncStorage)
+- `src/app/index.tsx` — başlıq ekranı, `src/app/play.tsx` — idarə paneli
+- `assets/` — loqo və ikonlar

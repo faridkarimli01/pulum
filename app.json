@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Qız Qalasının Açarı",
+    "name": "Token Tycoon",
     "slug": "pulum",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#160C3A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -24,7 +24,7 @@
       "favicon": "./assets/favicon.png",
       "output": "single"
     },
-    "scheme": "pulum",
+    "scheme": "tokentycoon",
     "plugins": [
       "expo-router"
     ],

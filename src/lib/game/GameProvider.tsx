@@ -1,53 +1,66 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { applyChoice, loadEndings, loadGame, newGame, recordEnding, saveGame } from './engine';
-import { SCENES } from './story';
-import type { Choice, GameState } from './types';
+import { act, newGame, resolveEvent, type ActionId, type GameState } from './engine';
+
+const SAVE_KEY = 'token-tycoon/save';
+const BEST_KEY = 'token-tycoon/best';
 
 interface Ctx {
   ready: boolean;
   game: GameState | null;
-  endings: string[];
+  best: number;
   start: () => void;
-  choose: (c: Choice) => void;
+  doAction: (id: ActionId) => void;
+  answer: (key: string) => void;
 }
 
 const GameContext = createContext<Ctx | null>(null);
 
+async function read<T>(key: string): Promise<T | null> {
+  try {
+    const raw = await AsyncStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: unknown) {
+  (value == null ? AsyncStorage.removeItem(key) : AsyncStorage.setItem(key, JSON.stringify(value))).catch(() => {});
+}
+
 export function GameProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [game, setGame] = useState<GameState | null>(null);
-  const [endings, setEndings] = useState<string[]>([]);
+  const [best, setBest] = useState(0);
 
   useEffect(() => {
-    Promise.all([loadGame(), loadEndings()]).then(([g, e]) => {
-      setGame(g);
-      setEndings(e);
+    Promise.all([read<GameState>(SAVE_KEY), read<number>(BEST_KEY)]).then(([g, b]) => {
+      setGame(g?.history ? g : null);
+      setBest(b ?? 0);
       setReady(true);
     });
   }, []);
 
-  const start = useCallback(() => {
-    const g = newGame();
-    setGame(g);
-    saveGame(g);
-  }, []);
-
-  const choose = useCallback((c: Choice) => {
-    setGame((prev) => {
-      if (!prev) return prev;
-      const next = applyChoice(prev, c);
-      if (SCENES[next.sceneId].ending) {
-        recordEnding(next.sceneId);
-        setEndings((e) => (e.includes(next.sceneId) ? e : [...e, next.sceneId]));
-        saveGame(null); // son — yadda saxlanılmış oyun silinir
-      } else {
-        saveGame(next);
+  // Hər dəyişiklikdə yadda saxla; oyun bitəndə rekordu yenilə
+  useEffect(() => {
+    if (!ready) return;
+    if (game?.ending) {
+      write(SAVE_KEY, null);
+      if (game.ending.netWorth > best) {
+        setBest(game.ending.netWorth);
+        write(BEST_KEY, game.ending.netWorth);
       }
-      return next;
-    });
-  }, []);
+    } else {
+      write(SAVE_KEY, game);
+    }
+  }, [game, ready, best]);
 
-  return <GameContext.Provider value={{ ready, game, endings, start, choose }}>{children}</GameContext.Provider>;
+  const start = useCallback(() => setGame(newGame()), []);
+  const doAction = useCallback((id: ActionId) => setGame((g) => (g ? act(g, id) : g)), []);
+  const answer = useCallback((key: string) => setGame((g) => (g ? resolveEvent(g, key) : g)), []);
+
+  return <GameContext.Provider value={{ ready, game, best, start, doAction, answer }}>{children}</GameContext.Provider>;
 }
 
 export function useGame() {
