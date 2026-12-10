@@ -1,16 +1,20 @@
+/** "Bakı gecəsi" palitrası: Xəzərin gecə mavisi, Alov Qüllələrinin odu, xalça qırmızısı. */
 export const colors = {
-  primary: '#0F766E',
-  primaryLight: '#CCFBF1',
-  bg: '#F4F6F8',
-  card: '#FFFFFF',
-  text: '#0F172A',
-  muted: '#64748B',
-  border: '#E2E8F0',
-  income: '#16A34A',
-  expense: '#DC2626',
-  warning: '#D97706',
-  warningBg: '#FEF3C7',
-  dangerBg: '#FEE2E2',
+  bg: '#0B1426',
+  bgDeep: '#060C18',
+  card: '#13213B',
+  cardBorder: '#22355A',
+  text: '#F4EBDD',
+  muted: '#9AA8C3',
+  flame: '#F08A24',
+  flameSoft: '#F08A2422',
+  gold: '#E2B865',
+  carpet: '#B3262E',
+  sea: '#3FA7C9',
+  good: '#5BC489',
+  locked: '#56647F',
 };
 
-export const radius = { sm: 8, md: 12, lg: 16 };
+export const radius = { sm: 8, md: 14, lg: 22 };
+
+export const serif = { fontFamily: 'Georgia, serif' as const };

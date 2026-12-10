@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Pulum",
+    "name": "Qız Qalasının Açarı",
     "slug": "pulum",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "az.pulum.app"
